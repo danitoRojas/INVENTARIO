@@ -1,6 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import {
+  ShoppingBasket,
+  Package,
+  AlertTriangle,
+  AlertCircle,
+  CheckCircle2,
+  ShoppingCart,
+  Loader2,
+  Smile,
+  Trash2,
+  Plus,
+  Minus,
+  X,
+} from "lucide-react";
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 type Tab = "todos" | "por_acabar" | "agotados";
@@ -29,9 +43,9 @@ const COLORS = ["bg-yellow-100","bg-orange-100","bg-pink-100","bg-blue-100","bg-
 const EMPTY_FORM: FormState = { name: "", category: "", quantity: 1, minQuantity: 2, unit: "kg", emoji: "🍚", color: "bg-yellow-100" };
 
 const STATUS_STYLES = {
-  disponible: { label: "Disponible", badge: "bg-green-100 text-green-700" },
-  por_acabar: { label: "Por acabar", badge: "bg-orange-100 text-orange-700" },
-  agotado:    { label: "Agotado",    badge: "bg-red-100 text-red-700" },
+  disponible: { label: "Disponible", badge: "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200" },
+  por_acabar: { label: "Por acabar", badge: "bg-amber-100 text-amber-700 ring-1 ring-amber-200" },
+  agotado:    { label: "Agotado",    badge: "bg-red-100 text-red-600 ring-1 ring-red-200" },
 };
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
@@ -42,7 +56,7 @@ function getStatus(item: GroceryItem) {
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   SUB-COMPONENTS  (defined at module level — no remount bug)
+   SUB-COMPONENTS
 ══════════════════════════════════════════════════════════════════════ */
 
 function ItemCard({ item, onUpdateQty, onDelete }: {
@@ -50,33 +64,57 @@ function ItemCard({ item, onUpdateQty, onDelete }: {
   onUpdateQty: (id: number, delta: number) => void;
   onDelete: (id: number) => void;
 }) {
-  const s = STATUS_STYLES[getStatus(item)];
+  const status = getStatus(item);
+  const s = STATUS_STYLES[status];
+  const barColor = { disponible: "bg-emerald-400", por_acabar: "bg-amber-400", agotado: "bg-red-400" }[status];
+
   return (
-    <div className="flex items-center gap-4 bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-      <div className={`${item.color} w-16 h-16 rounded-xl flex items-center justify-center text-2xl shrink-0`}>
+    <div className="group relative flex items-center gap-4 bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-sm hover:shadow-lg border border-white transition-all duration-200 hover:-translate-y-0.5 overflow-hidden">
+      {/* Status bar */}
+      <div className={`absolute left-0 top-3 bottom-3 w-1 ${barColor} rounded-full`} />
+
+      {/* Emoji icon */}
+      <div className={`${item.color} w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 shadow-sm ml-2`}>
         {item.emoji}
       </div>
+
+      {/* Info */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="font-semibold text-gray-900 text-sm leading-tight">{item.name}</p>
+          <p className="font-bold text-gray-900 text-sm leading-tight">{item.name}</p>
           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${s.badge}`}>{s.label}</span>
         </div>
-        <p className="text-xs text-gray-400 mt-0.5">Mín: {item.minQuantity}</p>
-        <p className="text-[15px] font-bold text-gray-900 mt-1">{item.quantity}</p>
-      </div>
-      <div className="flex flex-col items-end gap-2 shrink-0">
-        <div className="flex items-center gap-2">
-          <button onClick={() => onUpdateQty(item.id, -1)} aria-label="Disminuir"
-            className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-100 transition font-bold text-lg leading-none">−</button>
-          <span className="w-5 text-center text-sm font-semibold text-gray-800">{item.quantity}</span>
-          <button onClick={() => onUpdateQty(item.id, 1)} aria-label="Aumentar"
-            className="w-8 h-8 rounded-full bg-orange-400 flex items-center justify-center text-white hover:bg-orange-500 transition font-bold text-lg leading-none">+</button>
+        <p className="text-xs text-gray-400 mt-0.5">
+          Mín: {item.minQuantity} · {item.unit}
+        </p>
+
+        {/* Controls */}
+        <div className="mt-2.5 flex items-center gap-2">
+          <button
+            onClick={() => onUpdateQty(item.id, -1)}
+            aria-label="Disminuir"
+            className="w-7 h-7 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 hover:border-gray-300 transition-all active:scale-90"
+          ><Minus size={12} /></button>
+          <span className="text-lg font-black text-gray-900 min-w-[1.75rem] text-center tabular-nums">
+            {item.quantity}
+          </span>
+          <button
+            onClick={() => onUpdateQty(item.id, 1)}
+            aria-label="Aumentar"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-white transition-all active:scale-90"
+            style={{ background: "linear-gradient(135deg,#FF6B35,#FF8E53)" }}
+          ><Plus size={12} /></button>
         </div>
-        <button onClick={() => onDelete(item.id)} aria-label="Eliminar"
-          className="text-[10px] text-gray-300 hover:text-red-400 transition font-medium">
-          Eliminar
-        </button>
       </div>
+
+      {/* Delete — visible on hover */}
+      <button
+        onClick={() => onDelete(item.id)}
+        aria-label="Eliminar"
+        className="shrink-0 w-8 h-8 flex items-center justify-center rounded-xl text-gray-300 hover:text-red-400 hover:bg-red-50 transition-all opacity-0 group-hover:opacity-100"
+      >
+        <Trash2 size={14} />
+      </button>
     </div>
   );
 }
@@ -86,25 +124,34 @@ function Tabs({ activeTab, setActiveTab, counts }: {
   setActiveTab: (t: Tab) => void;
   counts: Counts;
 }) {
-  const labels: Record<Tab, string>      = { todos: "Todos", por_acabar: "Por acabar", agotados: "Agotados" };
-  const shortLabels: Record<Tab, string> = { todos: "Todos", por_acabar: "Acabando",   agotados: "Agotados" };
-  const dotColors: Record<Tab, string>   = { todos: "bg-gray-400", por_acabar: "bg-orange-400", agotados: "bg-red-400" };
+  const tabs: { key: Tab; label: string; short: string; dot: string }[] = [
+    { key: "todos",      label: "Todos",      short: "Todos",    dot: "bg-gray-400"  },
+    { key: "por_acabar", label: "Por acabar", short: "Acabando", dot: "bg-amber-400" },
+    { key: "agotados",   label: "Agotados",   short: "Agotados", dot: "bg-red-400"   },
+  ];
+
   return (
-    <div className="flex gap-1 bg-gray-100 p-1 rounded-2xl w-full">
-      {(["todos", "por_acabar", "agotados"] as Tab[]).map(tab => {
-        const active = activeTab === tab;
+    <div className="flex gap-1 bg-black/5 p-1 rounded-2xl w-full">
+      {tabs.map(({ key, label, short, dot }) => {
+        const active = activeTab === key;
         return (
-          <button key={tab} onClick={() => setActiveTab(tab)}
-            className={`flex-1 flex items-center justify-center gap-1 py-2.5 px-1 rounded-xl font-semibold transition-all min-w-0
-              ${active ? "bg-white shadow text-gray-900" : "text-gray-500 hover:text-gray-700"}`}>
-            <span className={`w-2 h-2 rounded-full shrink-0 ${dotColors[tab]}`} />
+          <button
+            key={key}
+            onClick={() => setActiveTab(key)}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-semibold transition-all duration-200 min-w-0
+              ${active ? "bg-white shadow-sm text-gray-900" : "text-gray-500 hover:text-gray-700"}`}
+          >
+            <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
             <span className="text-[10px] sm:text-xs truncate">
-              <span className="sm:hidden">{shortLabels[tab]}</span>
-              <span className="hidden sm:inline">{labels[tab]}</span>
+              <span className="sm:hidden">{short}</span>
+              <span className="hidden sm:inline">{label}</span>
             </span>
-            <span className={`shrink-0 text-[9px] sm:text-[10px] font-bold px-1 sm:px-1.5 py-0.5 rounded-full
-              ${active ? "bg-orange-400 text-white" : "bg-gray-200 text-gray-500"}`}>
-              {counts[tab]}
+            <span
+              className={`shrink-0 text-[9px] sm:text-[10px] font-bold px-1 sm:px-1.5 py-0.5 rounded-full transition-all
+                ${active ? "text-white" : "bg-gray-200/80 text-gray-500"}`}
+              style={active ? { background: "linear-gradient(135deg,#FF6B35,#FF8E53)" } : {}}
+            >
+              {counts[key]}
             </span>
           </button>
         );
@@ -114,29 +161,22 @@ function Tabs({ activeTab, setActiveTab, counts }: {
 }
 
 function EmptyState({ loading, activeTab }: { loading: boolean; activeTab: Tab }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      <span className="text-5xl mb-3">{loading ? "⏳" : "🛒"}</span>
-      <p className="text-gray-500 font-medium">{loading ? "Cargando..." : "Sin resultados"}</p>
-      {!loading && (
-        <p className="text-gray-400 text-sm mt-1">
-          {activeTab === "agotados" ? "No tienes víveres agotados." :
-           activeTab === "por_acabar" ? "Todos tus víveres están bien abastecidos." :
-           "Agrega tu primer vívere."}
-        </p>
-      )}
-    </div>
-  );
-}
+  const map: Record<Tab | "loading", { icon: React.ReactNode; title: string; desc: string }> = {
+    loading:    { icon: <Loader2 size={32} className="animate-spin text-gray-400" />,      title: "Cargando...",     desc: "" },
+    agotados:   { icon: <CheckCircle2 size={32} className="text-emerald-400" />,            title: "Sin agotados",   desc: "Todo tu inventario está abastecido." },
+    por_acabar: { icon: <Smile size={32} className="text-amber-400" />,                     title: "Todo en orden",  desc: "Tus víveres están bien abastecidos." },
+    todos:      { icon: <ShoppingCart size={32} className="text-gray-400" />,               title: "Despensa vacía", desc: "Agrega tu primer vívere para empezar." },
+  };
+  const m = loading ? map.loading : map[activeTab];
 
-function AddButton({ onClick, full }: { onClick: () => void; full?: boolean }) {
   return (
-    <button onClick={onClick}
-      className={`flex items-center gap-2 bg-orange-400 hover:bg-orange-500 active:scale-95 transition-all text-white font-bold rounded-2xl shadow-md
-        ${full ? "w-full justify-center py-4 text-base" : "px-4 py-2.5 text-sm"}`}>
-      <span className="text-xl leading-none">+</span>
-      Registrar vívere
-    </button>
+    <div className="flex flex-col items-center justify-center py-20 text-center">
+      <div className="w-20 h-20 rounded-3xl bg-white shadow-inner flex items-center justify-center mb-4">
+        {m.icon}
+      </div>
+      <p className="text-gray-800 font-bold text-lg">{m.title}</p>
+      {m.desc && <p className="text-gray-400 text-sm mt-1 max-w-xs">{m.desc}</p>}
+    </div>
   );
 }
 
@@ -147,86 +187,105 @@ function Modal({ form, setForm, onClose, onSave, saving }: {
   onSave: () => void;
   saving: boolean;
 }) {
+  const inputCls = "mt-2 w-full rounded-2xl border-2 border-gray-100 bg-gray-50 px-4 py-3 text-sm font-medium focus:outline-none focus:border-orange-300 focus:bg-white transition-all placeholder:text-gray-300";
+
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full sm:max-w-md bg-white sm:rounded-3xl rounded-t-3xl px-6 pt-6 pb-10 sm:pb-6 shadow-2xl z-10 max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-bold text-gray-900">Nuevo vívere</h2>
-          <button onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 transition text-gray-500 font-bold text-lg">×</button>
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-md" onClick={onClose} />
+
+      <div className="relative w-full sm:max-w-md bg-white sm:rounded-3xl rounded-t-3xl shadow-2xl z-10 max-h-[94vh] overflow-y-auto">
+        {/* Gradient header */}
+        <div
+          className="px-6 pt-6 pb-5 rounded-t-3xl"
+          style={{ background: "linear-gradient(135deg,#FF6B35 0%,#FF8E53 100%)" }}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-black text-white">Nuevo vívere</h2>
+              <p className="text-white/70 text-xs mt-0.5">Registra un producto en tu despensa</p>
+            </div>
+            <button
+              onClick={onClose}
+              className="w-9 h-9 flex items-center justify-center rounded-2xl bg-white/20 hover:bg-white/30 transition text-white"
+            ><X size={18} /></button>
+          </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="px-6 py-5 space-y-5">
           {/* Name */}
           <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Nombre *</label>
+            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nombre *</label>
             <input
               type="text"
-              placeholder="ej. Arroz"
+              placeholder="ej. Arroz blanco"
               value={form.name}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-              className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-300"
+              className={inputCls}
             />
           </div>
 
           {/* Quantities */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex gap-3">
             <div className="flex-1">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Cantidad actual</label>
+              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Cantidad</label>
               <input
-                type="number"
-                min={0}
-                value={form.quantity}
+                type="number" min={0} value={form.quantity}
                 onChange={e => setForm(f => ({ ...f, quantity: Number(e.target.value) }))}
-                className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-300"
+                className={inputCls}
               />
             </div>
             <div className="flex-1">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Mínimo (alerta)</label>
+              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Mínimo</label>
               <input
-                type="number"
-                min={1}
-                value={form.minQuantity}
+                type="number" min={1} value={form.minQuantity}
                 onChange={e => setForm(f => ({ ...f, minQuantity: Number(e.target.value) }))}
-                className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-300"
+                className={inputCls}
               />
             </div>
           </div>
 
           {/* Emoji picker */}
           <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Icono</label>
+            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Icono</label>
             <div className="mt-2 flex flex-wrap gap-2">
               {EMOJIS.map(em => (
-                <button key={em} type="button" onClick={() => setForm(f => ({ ...f, emoji: em }))}
-                  className={`w-9 h-9 rounded-xl text-lg flex items-center justify-center transition
-                    ${form.emoji === em ? "bg-orange-100 ring-2 ring-orange-400" : "bg-gray-100 hover:bg-gray-200"}`}>
-                  {em}
-                </button>
+                <button
+                  key={em} type="button"
+                  onClick={() => setForm(f => ({ ...f, emoji: em }))}
+                  className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center transition-all active:scale-90
+                    ${form.emoji === em ? "ring-2 ring-orange-400 scale-110 shadow-md" : "bg-gray-100 hover:bg-gray-200"}`}
+                  style={form.emoji === em ? { background: "linear-gradient(135deg,#FFF0E8,#FFE0CC)" } : {}}
+                >{em}</button>
               ))}
             </div>
           </div>
 
           {/* Color picker */}
           <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Color de tarjeta</label>
+            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Color de tarjeta</label>
             <div className="mt-2 flex flex-wrap gap-2">
               {COLORS.map(c => (
-                <button key={c} type="button" onClick={() => setForm(f => ({ ...f, color: c }))}
-                  className={`w-8 h-8 rounded-xl ${c} transition
-                    ${form.color === c ? "ring-2 ring-orange-400 scale-110" : "ring-1 ring-gray-200"}`} />
+                <button
+                  key={c} type="button"
+                  onClick={() => setForm(f => ({ ...f, color: c }))}
+                  className={`w-9 h-9 rounded-xl ${c} transition-all
+                    ${form.color === c ? "ring-2 ring-orange-400 scale-110 shadow-md" : "ring-1 ring-gray-200 hover:scale-105"}`}
+                />
               ))}
             </div>
           </div>
         </div>
 
-        <button
-          onClick={onSave}
-          disabled={!form.name.trim() || saving}
-          className="mt-6 w-full py-4 rounded-2xl bg-orange-400 hover:bg-orange-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-white font-bold text-base shadow-md">
-          {saving ? "Guardando..." : "Guardar vívere"}
-        </button>
+        <div className="px-6 pb-8 sm:pb-6">
+          <button
+            onClick={onSave}
+            disabled={!form.name.trim() || saving}
+            className="w-full py-4 rounded-2xl disabled:opacity-40 disabled:cursor-not-allowed transition-all text-white font-black text-base active:scale-[0.98]"
+            style={{ background: "linear-gradient(135deg,#FF6B35,#FF8E53)", boxShadow: "0 8px 24px rgba(255,107,53,.35)" }}
+          >
+            {saving ? "Guardando..." : "Guardar vívere ✓"}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -309,43 +368,59 @@ export default function InventarioPage() {
     agotados:   items.filter(i => getStatus(i) === "agotado").length,
   };
 
+  const bgStyle = { background: "linear-gradient(160deg,#FFF8F5 0%,#F5F3FF 100%)" };
+
   return (
     <>
       {showModal && (
-        <Modal
-          form={form}
-          setForm={setForm}
-          onClose={() => setShowModal(false)}
-          onSave={addItem}
-          saving={saving}
-        />
+        <Modal form={form} setForm={setForm} onClose={() => setShowModal(false)} onSave={addItem} saving={saving} />
       )}
 
-      {/* ═══ MOBILE (hidden on sm+) ══════════════════════════════════ */}
-      <div className="flex flex-col min-h-screen bg-gray-50 sm:hidden">
-        <header className="bg-white px-5 pt-12 pb-4 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">Mi Despensa</h1>
-              <p className="text-xs text-gray-400 mt-0.5">{items.length} víveres registrados</p>
+      {/* ═══ MOBILE ══════════════════════════════════════════════════ */}
+      <div className="flex flex-col min-h-screen sm:hidden" style={bgStyle}>
+
+        <header className="px-5 pt-12 pb-5">
+          {/* Title row */}
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-3">
+              <div
+                className="w-11 h-11 rounded-2xl flex items-center justify-center shadow-md shrink-0"
+                style={{ background: "linear-gradient(135deg,#FF6B35,#FF8E53)" }}
+              ><ShoppingBasket size={22} className="text-white" /></div>
+              <div>
+                <h1 className="text-xl font-black text-gray-900 leading-tight">Mi Despensa</h1>
+                <p className="text-xs text-gray-400 font-medium">{items.length} productos</p>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              {counts.agotados > 0 && (
-                <span className="bg-red-100 text-red-600 text-xs font-bold px-2 py-1 rounded-full">
-                  {counts.agotados} agotado{counts.agotados > 1 ? "s" : ""}
-                </span>
-              )}
-              {counts.por_acabar > 0 && (
-                <span className="bg-orange-100 text-orange-600 text-xs font-bold px-2 py-1 rounded-full">
-                  {counts.por_acabar} por acabar
-                </span>
-              )}
-            </div>
+            <button
+              onClick={() => setShowModal(true)}
+              className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-lg active:scale-95 transition-all"
+              style={{ background: "linear-gradient(135deg,#FF6B35,#FF8E53)", boxShadow: "0 6px 20px rgba(255,107,53,.4)" }}
+            ><Plus size={22} /></button>
           </div>
+
+          {/* Stats row */}
+          {!loading && items.length > 0 && (
+            <div className="flex gap-2 mb-4">
+              <div className="flex-1 rounded-2xl p-3 bg-white/80 backdrop-blur border border-white/80 shadow-sm text-center">
+                <p className="text-xl font-black text-gray-900">{counts.todos}</p>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mt-0.5">Total</p>
+              </div>
+              <div className="flex-1 rounded-2xl p-3 bg-amber-50/80 backdrop-blur border border-amber-100 shadow-sm text-center">
+                <p className="text-xl font-black text-amber-600">{counts.por_acabar}</p>
+                <p className="text-[10px] font-bold text-amber-400 uppercase tracking-wide mt-0.5">Acabando</p>
+              </div>
+              <div className="flex-1 rounded-2xl p-3 bg-red-50/80 backdrop-blur border border-red-100 shadow-sm text-center">
+                <p className="text-xl font-black text-red-500">{counts.agotados}</p>
+                <p className="text-[10px] font-bold text-red-400 uppercase tracking-wide mt-0.5">Agotados</p>
+              </div>
+            </div>
+          )}
+
           <Tabs activeTab={activeTab} setActiveTab={setActiveTab} counts={counts} />
         </header>
 
-        <section className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+        <section className="flex-1 overflow-y-auto px-5 pb-6 space-y-3">
           {filtered.length === 0 || loading
             ? <EmptyState loading={loading} activeTab={activeTab} />
             : filtered.map(item => (
@@ -353,34 +428,83 @@ export default function InventarioPage() {
               ))}
         </section>
 
-        <div className="px-5 pb-8 pt-3 bg-white border-t border-gray-100">
-          <AddButton onClick={() => setShowModal(true)} full />
+        <div className="px-5 pb-8 pt-3">
+          <button
+            onClick={() => setShowModal(true)}
+            className="w-full py-4 rounded-2xl text-white font-black text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+            style={{ background: "linear-gradient(135deg,#FF6B35,#FF8E53)", boxShadow: "0 8px 24px rgba(255,107,53,.3)" }}
+          >
+            <Plus size={18} /> Registrar vívere
+          </button>
         </div>
       </div>
 
-      {/* ═══ DESKTOP (hidden on mobile) ══════════════════════════════ */}
-      <div className="hidden sm:flex flex-col min-h-screen bg-gray-100">
-        <header className="bg-white border-b border-gray-200 px-10 py-4 flex items-center justify-between shadow-sm">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Mi Despensa</h1>
-            <p className="text-sm text-gray-400">{items.length} víveres registrados</p>
+      {/* ═══ DESKTOP ════════════════════════════════════════════════ */}
+      <div className="hidden sm:flex flex-col min-h-screen" style={bgStyle}>
+
+        <header className="px-10 py-5 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-md"
+              style={{ background: "linear-gradient(135deg,#FF6B35,#FF8E53)" }}
+            ><ShoppingBasket size={24} className="text-white" /></div>
+            <div>
+              <h1 className="text-2xl font-black text-gray-900 leading-tight">Mi Despensa</h1>
+              <p className="text-sm text-gray-400">{items.length} productos registrados</p>
+            </div>
           </div>
+
           <div className="flex items-center gap-3">
             {counts.agotados > 0 && (
-              <span className="bg-red-100 text-red-600 text-sm font-bold px-3 py-1.5 rounded-full">
+              <span className="bg-red-100 text-red-600 text-sm font-bold px-3 py-2 rounded-2xl border border-red-200 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-red-400 animate-pulse" />
                 {counts.agotados} agotado{counts.agotados > 1 ? "s" : ""}
               </span>
             )}
             {counts.por_acabar > 0 && (
-              <span className="bg-orange-100 text-orange-600 text-sm font-bold px-3 py-1.5 rounded-full">
+              <span className="bg-amber-100 text-amber-700 text-sm font-bold px-3 py-2 rounded-2xl border border-amber-200 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
                 {counts.por_acabar} por acabar
               </span>
             )}
-            <AddButton onClick={() => setShowModal(true)} />
+            <button
+              onClick={() => setShowModal(true)}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-white font-bold text-sm transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-95"
+              style={{ background: "linear-gradient(135deg,#FF6B35,#FF8E53)", boxShadow: "0 6px 20px rgba(255,107,53,.35)" }}
+            >
+              <Plus size={16} /> Registrar vívere
+            </button>
           </div>
         </header>
 
-        <div className="px-10 py-4 max-w-7xl w-full mx-auto">
+        <div className="px-10 pb-6 max-w-7xl w-full mx-auto">
+          {/* Stats */}
+          {!loading && items.length > 0 && (
+            <div className="flex gap-4 mb-6">
+              <div className="rounded-2xl px-5 py-4 bg-white/80 backdrop-blur border border-white shadow-sm flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center"><Package size={20} className="text-gray-500" /></div>
+                <div>
+                  <p className="text-2xl font-black text-gray-900 leading-none">{counts.todos}</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mt-0.5">Total</p>
+                </div>
+              </div>
+              <div className="rounded-2xl px-5 py-4 bg-amber-50/80 backdrop-blur border border-amber-100 shadow-sm flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center"><AlertTriangle size={20} className="text-amber-500" /></div>
+                <div>
+                  <p className="text-2xl font-black text-amber-600 leading-none">{counts.por_acabar}</p>
+                  <p className="text-xs font-bold text-amber-400 uppercase tracking-wide mt-0.5">Por acabar</p>
+                </div>
+              </div>
+              <div className="rounded-2xl px-5 py-4 bg-red-50/80 backdrop-blur border border-red-100 shadow-sm flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center"><AlertCircle size={20} className="text-red-500" /></div>
+                <div>
+                  <p className="text-2xl font-black text-red-500 leading-none">{counts.agotados}</p>
+                  <p className="text-xs font-bold text-red-400 uppercase tracking-wide mt-0.5">Agotados</p>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="max-w-sm">
             <Tabs activeTab={activeTab} setActiveTab={setActiveTab} counts={counts} />
           </div>
